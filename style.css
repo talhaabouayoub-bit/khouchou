@@ -94,6 +94,7 @@ h1 { font-size: 2rem; line-height: 1.15; }
 .pile.large { gap: 16px; }
 /* Sourate en cours d'écoute : le bouton d'arrêt reste sous la barre du haut quand on fait défiler. */
 .pile.suit { display: contents; }
+main.centre > .pile > .lien { align-self: center; }
 .suit > .bouton { position: sticky; top: calc(68px + env(safe-area-inset-top)); z-index: 1; flex: none; box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
 .vert .suit > .bouton { top: calc(80px + env(safe-area-inset-top)); }
 .suit > .source { margin-top: -8px; width: 100%; }

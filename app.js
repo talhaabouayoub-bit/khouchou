@@ -1,7 +1,7 @@
 /* Affichage de Khouchou. Les règles sont dans moteur.js, les textes dans textes.js (jamais modifiés). */
 (function () {
   'use strict';
-  const VERSION = '1.1.3';
+  const VERSION = '1.2.0';
   /* Récitation d'al-Afasy, en ligne. Activée le 2026-12-27 sur décision d'AbdAllah, sans réponse de Quran Foundation : false la coupe partout. */
   const RECITATION = true;
 
@@ -92,8 +92,10 @@
     return RECITATION ? `<div class="pile ${suivi(refs) ? 'suit' : ''}" data-ecoute="${refs.join(',')}" data-titre="${esc(titre)}" ${credit ? 'data-credit' : ''}>${corpsEcoute(refs, titre, credit)}</div>` : '';
   }
   function corpsEcoute(refs, titre, credit) {
-    const p = refs.join(','), actif = lecteur.refs === p, enLigne = navigator.onLine;
-    return `${btn('ecouter', `${icone(actif ? 'stop' : 'son')} ${actif ? 'Arrêter l\'écoute' : esc(titre)}`, refs.length > 1 ? 'bouton or' : 'lien', { 'data-p': p, ...(enLigne || actif ? {} : { disabled: '' }) })}
+    const p = refs.join(','), actif = lecteur.refs === p, enLigne = navigator.onLine, r = !actif && refs.length > 1 && positions[M.lireRef(refs[0]).sourate];
+    const d = { 'data-p': p, ...(enLigne || actif ? {} : { disabled: '' }) };
+    return `${btn('ecouter', `${icone(actif ? 'stop' : 'son')} ${actif ? 'Arrêter l\'écoute' : r ? `Reprendre à ${temps(r)}` : esc(titre)}`, refs.length > 1 ? 'bouton or' : 'lien', d)}
+      ${r ? btn('ecouterDebut', 'Écouter depuis le début', 'lien', d) : ''}
       ${!enLigne ? '<p class="source">Écoute disponible avec Internet</p>' : lecteur.echec === p ? '<p class="source">La récitation n\'a pas pu être chargée. Vérifie ta connexion, puis réessaie.</p>' : credit ? source(CREDIT) : ''}`;
   }
 
@@ -408,7 +410,21 @@
   const audio = new Audio();
   const lecteur = { chapitre: null, refs: null, echec: null, reprises: {} };
   audio.preload = 'none';
-  const temps = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const temps = (t) => { const p2 = (n) => String(Math.floor(n)).padStart(2, '0'); return t >= 3600 ? `${Math.floor(t / 3600)}:${p2((t % 3600) / 60)}:${p2(t % 60)}` : `${Math.floor(t / 60)}:${p2(t % 60)}`; };
+
+  /* Où l'on s'est arrêté dans chaque sourate, en secondes. À part de la progression : n'entre pas dans la sauvegarde. */
+  const CLE_POSITIONS = 'khouchou.positions';
+  let positions = {};
+  try { positions = JSON.parse(localStorage.getItem(CLE_POSITIONS)) || {}; } catch { /* illisible : on repart du début */ }
+  function ecrirePositions() { try { localStorage.setItem(CLE_POSITIONS, JSON.stringify(positions)); } catch { /* la lecture continue sans reprise */ } }
+  function garderPosition() {
+    if (!lecteur.refs?.includes(',')) return;
+    const n = M.lireRef(lecteur.refs.split(',')[0]).sourate;
+    if (audio.ended) delete positions[n];
+    else if (audio.currentTime >= 5) positions[n] = Math.floor(audio.currentTime); // avant : pas encore chargé, on garde l'ancienne
+    else return;
+    ecrirePositions();
+  }
 
   function vueChapitre(c) {
     const actif = lecteur.chapitre === c.fichier, r = lecteur.reprises[c.fichier] || 0, d = actif && Number.isFinite(audio.duration) ? audio.duration : 0;
@@ -431,12 +447,13 @@
   }
   function arreterSon() {
     if (lecteur.chapitre) lecteur.reprises[lecteur.chapitre] = audio.ended ? 0 : audio.currentTime;
+    garderPosition();
     lecteur.chapitre = lecteur.refs = lecteur.echec = null;
     audio.pause();
   }
   const lancer = (url, debut = 0) => {
     audio.src = url;
-    if (debut) audio.addEventListener('loadedmetadata', () => { audio.currentTime = debut; }, { once: true });
+    audio.onloadedmetadata = debut ? () => { audio.currentTime = debut; } : null;
     audio.play().catch((e) => { if (e.name !== 'AbortError') echouer(); });
   };
   function echouer() {
@@ -447,7 +464,7 @@
   /* Une sourate entière est un seul fichier : en arrière-plan, l'iPhone gèle la page et ne lancerait pas le verset suivant. */
   function reciter(refs) {
     const r = M.lireRef(refs[0]), p3 = (n) => String(n).padStart(3, '0'), entiere = refs.length > 1, nom = coran.sourate(r.sourate).francais;
-    lancer(entiere ? `https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/${r.sourate}.mp3` : `https://verses.quran.foundation/Alafasy/mp3/${p3(r.sourate)}${p3(r.verset)}.mp3`);
+    lancer(entiere ? `https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/${r.sourate}.mp3` : `https://verses.quran.foundation/Alafasy/mp3/${p3(r.sourate)}${p3(r.verset)}.mp3`, (entiere && positions[r.sourate]) || 0);
     titrerSon(entiere ? nom : `${nom}, verset ${r.verset}`, 'Mishari Rashid al-Afasy');
   }
   /* Titre montré sur l'écran verrouillé. */
@@ -456,7 +473,12 @@
   audio.addEventListener('durationchange', () => { if (lecteur.chapitre) rafraichirSon(); });
   audio.addEventListener('ended', () => { arreterSon(); rafraichirSon(); });
   audio.addEventListener('pause', () => { if (lecteur.chapitre && !audio.ended) { arreterSon(); rafraichirSon(); } }); // casque débranché, appel
+  audio.addEventListener('pause', garderPosition);
+  addEventListener('pagehide', garderPosition);
+  document.addEventListener('visibilitychange', garderPosition);
+  let derniere = 0;
   audio.addEventListener('timeupdate', () => {
+    if (Math.abs(audio.currentTime - derniere) >= 5) { derniere = audio.currentTime; garderPosition(); } // si l'iPhone ferme l'appli
     const z = $('[data-i=position]');
     if (!z || !lecteur.chapitre) return;
     if (!z.matches(':active')) z.value = audio.currentTime;
@@ -570,6 +592,7 @@
       if (lecteur.refs === p) { arreterSon(); rafraichirSon(); } else if (E.accordEcoute) jouer();
       else alerte('Écouter la récitation ?', `${EXPLIQUER_ECOUTE} Tu peux changer d'avis dans Réglages.`, [['oui', 'Accepter et écouter', 'accent'], ['', 'Ne pas écouter']], (r) => { if (r === 'oui') { enregistrer(() => { E.accordEcoute = true; }); jouer(); } });
     },
+    ecouterDebut: (p) => { delete positions[M.lireRef(p.split(',')[0]).sourate]; ecrirePositions(); rafraichirSon(); ACTIONS.ecouter(p); },
     // Séance
     voirSens: () => { local().visible = true; dessiner(); },
     sansSon: () => { arreterSon(); local().sansSon = true; dessiner(); },
@@ -615,7 +638,7 @@
       if (await donner(M.ecrireSauvegarde(E, t), nom, 'application/json')) { enregistrer(() => { E.derniereSauvegarde = t; }); dessiner(); }
     },
     effacer: () => alerte('Effacer toute ta progression ?', 'Tes révisions et tes réponses seront supprimées pour de bon. Tes sourates choisies restent.', [['oui', 'Tout effacer', 'danger'], ['', 'Annuler']], (r) => {
-      if (r === 'oui' && enregistrer(() => { E.etats = {}; E.reponses = []; E.seance = null; })) dessiner();
+      if (r === 'oui' && enregistrer(() => { E.etats = {}; E.reponses = []; E.seance = null; })) { positions = {}; ecrirePositions(); dessiner(); }
     }),
   };
 
