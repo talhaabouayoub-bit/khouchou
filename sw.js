@@ -1,6 +1,6 @@
 /* Hors réseau. Les quatre lignes suivantes sont écrites par outils/construire.py : la version change
  * toute seule dès qu'un fichier change. */
-const VERSION = "khouchou-2bc5de47e1";
+const VERSION = "khouchou-c89bd055a8";
 const VERSION_SONS = "khouchou-sons-ff1ff9ac5c";
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "moteur.js", "textes.js", "lib/ts-fsrs.umd.js", "police/AmiriQuran.ttf", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png"];
 const SONS = ["audio/fr-chapitre16-islamhouse-ouverturepriereinvoc.mp3", "audio/fr-chapitre17-islamhouse-inclinaisoninvoc.mp3", "audio/fr-chapitre18-islamhouse-apresinclinaisoninvoc.mp3", "audio/fr-chapitre19-islamhouse-prosternationinvoc.mp3", "audio/fr-chapitre20-islamhouse-entre2prosternationinvoc.mp3", "audio/fr-chapitre22-islamhouse-tachahoudfinal.mp3"];

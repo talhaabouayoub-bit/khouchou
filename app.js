@@ -1,7 +1,7 @@
 /* Affichage de Khouchou. Les règles sont dans moteur.js, les textes dans textes.js (jamais modifiés). */
 (function () {
   'use strict';
-  const VERSION = '1.1.0';
+  const VERSION = '1.1.1';
   /* Récitation d'al-Afasy, en ligne. Activée le 2026-12-27 sur décision d'AbdAllah, sans réponse de Quran Foundation : false la coupe partout. */
   const RECITATION = true;
 
@@ -90,7 +90,7 @@
   function ecoute(refs, titre = 'Écouter', credit = true) {
     if (!RECITATION) return '';
     const p = refs.join(','), actif = lecteur.refs === p, enLigne = navigator.onLine;
-    return `<div class="pile">${btn('ecouter', `${icone(actif ? 'stop' : 'son')} ${actif ? 'Arrêter l\'écoute' : esc(titre)}`, 'lien', { 'data-p': p, ...(enLigne || actif ? {} : { disabled: '' }) })}
+    return `<div class="pile">${btn('ecouter', `${icone(actif ? 'stop' : 'son')} ${actif ? 'Arrêter l\'écoute' : esc(titre)}`, refs.length > 1 ? 'bouton or' : 'lien', { 'data-p': p, ...(enLigne || actif ? {} : { disabled: '' }) })}
       ${!enLigne ? '<p class="source">Écoute disponible avec Internet</p>' : lecteur.echec === p ? '<p class="source">La récitation n\'a pas pu être chargée. Vérifie ta connexion, puis réessaie.</p>' : credit ? source(CREDIT) : ''}</div>`;
   }
 
