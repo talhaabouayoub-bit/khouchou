@@ -12,6 +12,6 @@ Comprendre ce que l'on dit en priant. Même contenu, mêmes règles et même sty
 | `textes.js`, `audio/` | fabriqués par `construire.py`, ne pas modifier |
 | `sw.js` | hors réseau |
 
-Récitation d'al-Afasy : activée le 2026-12-27, réponse de Quran Foundation attendue ; pour la couper, `RECITATION = false` dans `app.js`, puis `construire.py`.
+Récitation (8 récitateurs, lecture de Hafs, liste `RECITATEURS` dans `app.js`) : activée le 2026-12-27 ; pour la couper, `RECITATION = false` dans `app.js`, puis `construire.py`.
 En attente d'un accord : `construire.py --avec-explication` (Centre Tafsir).
 Absents par nature : widgets, rappels avant la prière, sauvegarde iCloud automatique.

@@ -1,8 +1,8 @@
 /* Affichage de Khouchou. Les règles sont dans moteur.js, les textes dans textes.js (jamais modifiés). */
 (function () {
   'use strict';
-  const VERSION = '1.2.0';
-  /* Récitation d'al-Afasy, en ligne. Activée le 2026-12-27 sur décision d'AbdAllah, sans réponse de Quran Foundation : false la coupe partout. */
+  const VERSION = '1.3.0';
+  /* Récitation en ligne. Activée le 2026-12-27 sur décision d'AbdAllah, sans réponse de Quran Foundation : false la coupe partout. */
   const RECITATION = true;
 
   const M = Moteur, T = TEXTES;
@@ -15,7 +15,20 @@
   const LIVRE = 'https://islamhouse.com/fr/books/2846930/', AUDIO = 'https://islamhouse.com/fr/audios/169380/';
   const AUTEUR = 'Saïd ibn ‘Ali ibn Wahf Al-Qahtani', ISLAMHOUSE = 'Source : IslamHouse.com', LECTEUR = 'Yaaqub Leneen';
   const TRADUCTION = `Trad. Rachid Maach · QuranEnc.com · v${coran.edition.version}`;
-  const CREDIT = 'Récitation : Mishari Rashid al-Afasy · Quran Foundation';
+  /* Lecture de Hafs, fichiers de Quran Foundation : [clé, nom, dossier des sourates, dossier des versets, chiffres du numéro de sourate]. */
+  const SOURATES_SON = 'https://download.quranicaudio.com/qdc/', VERSETS_SON = 'https://verses.quran.foundation/';
+  const RECITATEURS = [
+    ['afasy', 'Mishari Rashid al-Afasy', 'mishari_al_afasy', VERSETS_SON + 'Alafasy/mp3/'],
+    ['abdulbasit', 'Abdul Basit Abdul Samad', 'abdul_baset', VERSETS_SON + 'AbdulBaset/Murattal/mp3/'],
+    ['husary', 'Mahmoud Khalil al-Husary', 'khalil_al_husary', 'https://mirrors.quranicaudio.com/everyayah/Husary_64kbps/'],
+    ['minshawi', 'Mohamed Siddiq al-Minshawi', 'siddiq_minshawi', VERSETS_SON + 'Minshawi/Murattal/mp3/'],
+    ['sudais', 'Abdur-Rahman as-Sudais', 'abdurrahmaan_as_sudais', VERSETS_SON + 'Sudais/mp3/'],
+    ['shuraym', 'Saud ash-Shuraym', 'saud_ash-shuraym', VERSETS_SON + 'Shuraym/mp3/', 3],
+    ['shatri', 'Abu Bakr ash-Shatri', 'abu_bakr_shatri', VERSETS_SON + 'Shatri/mp3/'],
+    ['rifai', 'Hani ar-Rifai', 'hani_ar_rifai', VERSETS_SON + 'Rifai/mp3/'],
+  ].map(([cle, nom, sourates, versets, chiffres = 1]) => ({ cle, nom, sourates, versets, chiffres }));
+  const recitateur = () => RECITATEURS.find((x) => x.cle === E.recitateur) || RECITATEURS[0];
+  const credit = () => `Récitation : ${recitateur().nom} · Quran Foundation`;
   const EXPLIQUER_ECOUTE = 'Khouchou se connecte à Quran Foundation, qui reçoit ton adresse IP et le verset ou la sourate demandés. Cela peut révéler ta pratique religieuse.';
 
   // MARK: Ce qui est gardé sur l'appareil
@@ -23,7 +36,7 @@
   const CLE = 'khouchou.etat';
   const vierge = () => ({
     v: 1, accueilVu: false, sourates: M.PAR_DEFAUT, etats: {}, reponses: [], seance: null, invocations: {}, duree: 5, tailleArabe: 1,
-    phonetique: false, accordEcoute: false, derniereSourate: 0, niveau: 'tout', rappelVu: false, derniereSauvegarde: null,
+    phonetique: false, accordEcoute: false, recitateur: 'afasy', derniereSourate: 0, niveau: 'tout', rappelVu: false, derniereSauvegarde: null,
   });
   let E = vierge(), illisible = false;
   function relire() {
@@ -88,15 +101,15 @@
   const basmala = (n) => { const b = coran.basmala(n); return b ? arabe(b, 28, true) : ''; };
 
   const suivi = (refs) => lecteur.refs === refs.join(',') && refs.length > 1;
-  function ecoute(refs, titre = 'Écouter', credit = true) {
-    return RECITATION ? `<div class="pile ${suivi(refs) ? 'suit' : ''}" data-ecoute="${refs.join(',')}" data-titre="${esc(titre)}" ${credit ? 'data-credit' : ''}>${corpsEcoute(refs, titre, credit)}</div>` : '';
+  function ecoute(refs, titre = 'Écouter', avecCredit = true) {
+    return RECITATION ? `<div class="pile ${suivi(refs) ? 'suit' : ''}" data-ecoute="${refs.join(',')}" data-titre="${esc(titre)}" ${avecCredit ? 'data-credit' : ''}>${corpsEcoute(refs, titre, avecCredit)}</div>` : '';
   }
-  function corpsEcoute(refs, titre, credit) {
-    const p = refs.join(','), actif = lecteur.refs === p, enLigne = navigator.onLine, r = !actif && refs.length > 1 && positions[M.lireRef(refs[0]).sourate];
+  function corpsEcoute(refs, titre, avecCredit) {
+    const p = refs.join(','), actif = lecteur.refs === p, enLigne = navigator.onLine, r = !actif && refs.length > 1 && positions[clePosition(refs)];
     const d = { 'data-p': p, ...(enLigne || actif ? {} : { disabled: '' }) };
     return `${btn('ecouter', `${icone(actif ? 'stop' : 'son')} ${actif ? 'Arrêter l\'écoute' : r ? `Reprendre à ${temps(r)}` : esc(titre)}`, refs.length > 1 ? 'bouton or' : 'lien', d)}
       ${r ? btn('ecouterDebut', 'Écouter depuis le début', 'lien', d) : ''}
-      ${!enLigne ? '<p class="source">Écoute disponible avec Internet</p>' : lecteur.echec === p ? '<p class="source">La récitation n\'a pas pu être chargée. Vérifie ta connexion, puis réessaie.</p>' : credit ? source(CREDIT) : ''}`;
+      ${!enLigne ? '<p class="source">Écoute disponible avec Internet</p>' : lecteur.echec === p ? '<p class="source">La récitation n\'a pas pu être chargée. Vérifie ta connexion, puis réessaie.</p>' : avecCredit ? source(credit()) : ''}`;
   }
 
   /* Une invocation du livre avec toutes les mentions demandées par IslamHouse. */
@@ -201,6 +214,7 @@
       ${groupe('Ma prière', icone('priere'), ligne('Choisir mes sourates', 'choisirSourates'))}
       ${groupe('Lire et écouter', icone('texte'), `<div class="bloc"><p>Taille de l'arabe</p>${curseurTaille()}</div>
         ${bascule('Phonétique des invocations', 'phonetique', 'L\'arabe écrit en lettres françaises, tel que dans le livre. Il aide à démarrer, mais ne rend pas tous les sons.')}
+        ${RECITATION ? btn('ouvrir', `<span class="milieu"><span>Récitateur</span><span class="petit second">${esc(recitateur().nom)}</span></span><span class="chevron">${icone('droite')}</span>`, 'rang', { 'data-p': 'recitateurs' }) : ''}
         ${RECITATION ? bascule('Écoute en ligne', 'accordEcoute', `${EXPLIQUER_ECOUTE} Sans ton accord, rien ne lui est envoyé.`) : ''}`)}
       ${groupe('Ta progression', icone('disque'), ligne('Sauvegarde', 'ouvrir', '', { 'data-p': 'sauvegarde' }) + ligne('Effacer ma progression', 'effacer', 'rouge'))}
       ${groupe('À propos', icone('info'), ligne('Sources', 'ouvrir', '', { 'data-p': 'sources' }) + ligne('Licences', 'ouvrir', '', { 'data-p': 'licences' }))}
@@ -231,6 +245,10 @@
     lecture: (e) => barre(coran.sourate(e.p).francais) + `<main>${ecoute(coran.refs(e.p), 'Écouter la sourate')}${basmala(e.p)}
       ${coran.refs(e.p).map((r) => `<article class="carte pleine" style="content-visibility:auto;contain-intrinsic-size:auto 300px"><span class="pastille" aria-label="Verset ${versetDe(r)}">${versetDe(r)}</span>${verset(r, 32)}${traduit(r)}${ecoute([r], 'Écouter', false)}${T.explication ? btn('fiche', 'Comprendre ce verset', 'lien', { 'data-p': r }) : partager(r)}</article>`).join('')}</main>`,
 
+    recitateurs: () => barre('Récitateur') + `<main><p class="petit second" style="padding:6px">Touche un nom pour le choisir. Lecture de Hafs, comme le texte affiché.</p>
+      <div class="carte" role="group" aria-label="Récitateurs">${RECITATEURS.map((x) => { const choisi = x === recitateur(), joue = lecteur.refs === `extrait:${x.cle}`; return `<div class="choix">${btn('recitateur', `<span class="milieu">${esc(x.nom)}</span>${choisi ? icone('coche') : ''}`, 'rang', { 'data-p': x.cle, 'aria-pressed': choisi })}${btn('extrait', `${icone(joue ? 'stop' : 'son')} ${joue ? 'Arrêter' : 'Extrait'}`, 'lien', { 'data-p': x.cle, 'aria-label': `${joue ? 'Arrêter l\'extrait' : 'Écouter un extrait'} de ${x.nom}`, ...(navigator.onLine || joue ? {} : { disabled: '' }) })}</div>`; }).join('')}</div>
+      <p class="source" role="status" style="padding:0 6px">${!navigator.onLine ? 'Écoute disponible avec Internet' : lecteur.echec?.startsWith('extrait:') ? 'L\'extrait n\'a pas pu être chargé. Vérifie ta connexion, puis réessaie.' : 'Extrait : Al-Fatiha, verset 2 · Quran Foundation'}</p></main>`,
+
     sourates: (e) => barre('Mes sourates', btn('retour', 'Annuler', 'capsule'), btn('enregistrerSourates', 'Enregistrer', 'capsule')) + `<main><p class="petit second" style="padding:6px">Celles que tu récites après Al-Fatiha. En retirer une n'efface pas ce que tu as appris.</p>${casesSourates(e)}</main>`,
 
     sauvegarde: () => barre('Sauvegarde') + `<main>
@@ -246,7 +264,7 @@
       ${blocSource('Invocations de la prière', `La Citadelle du Musulman, ${AUTEUR}. ${ISLAMHOUSE}, avec son accord écrit du 26/12/2026. ${citadelle.invocations.length} invocations copiées le ${citadelle.copieLe} : arabe, français, phonétique et références, sans modification.`, LIVRE)}
       ${blocSource('Invocations lues', `Chapitres 16 à 20 et 22 de La Citadelle du Musulman, lus par ${LECTEUR}. ${ISLAMHOUSE}. Sons reproduits sans modification. La traduction lue n'est pas celle du livre.`, AUDIO)}
       ${blocSource('Hadiths', `HadeethEnc.com, ${T.formules.hadiths.length} hadiths copiés le ${T.formules.copieLe}. Textes arabes et français reproduits sans modification ; le n° 10945 (salam) n'est pas encore traduit en français.`, 'https://hadeethenc.com/fr')}
-      ${RECITATION ? blocSource('Récitation', 'Mishari Rashid al-Afasy, par Quran Foundation. Écoutée en ligne : aucun son n\'est gardé sur l\'appareil.', 'https://quran.foundation') : ''}
+      ${RECITATION ? blocSource('Récitation', `Lecture de Hafs, par Quran Foundation. Récitateurs : ${RECITATEURS.map((x) => esc(x.nom)).join(', ')}. Écoutée en ligne : aucun son n'est gardé sur l'appareil.`, 'https://quran.foundation') : ''}
       ${blocSource('Police arabe', 'Amiri Quran, © 2010-2022 The Amiri Project Authors, licence SIL Open Font License 1.1.', 'https://openfontlicense.org')}
       ${blocSource('Révision espacée', 'ts-fsrs, licence MIT.', 'https://github.com/open-spaced-repetition/ts-fsrs')}
       <p class="petit second" style="padding:6px">Une traduction ne rend jamais tout le sens du Coran. Pour une question religieuse, adresse-toi à une personne de science.</p></main>`,
@@ -417,9 +435,11 @@
   let positions = {};
   try { positions = JSON.parse(localStorage.getItem(CLE_POSITIONS)) || {}; } catch { /* illisible : on repart du début */ }
   function ecrirePositions() { try { localStorage.setItem(CLE_POSITIONS, JSON.stringify(positions)); } catch { /* la lecture continue sans reprise */ } }
+  /* Une position par récitateur, car ils n'ont pas le même rythme. Celles d'al-Afasy, les premières, n'ont pas de préfixe. */
+  const clePosition = (refs) => { const n = M.lireRef(refs[0]).sourate, x = recitateur().cle; return x === 'afasy' ? n : `${x}:${n}`; };
   function garderPosition() {
+    const n = lecteur.position; // fixée au départ : le récitateur peut changer dans un autre onglet
     if (!lecteur.refs?.includes(',')) return;
-    const n = M.lireRef(lecteur.refs.split(',')[0]).sourate;
     if (audio.ended) delete positions[n];
     else if (audio.currentTime >= 5) positions[n] = Math.floor(audio.currentTime); // avant : pas encore chargé, on garde l'ancienne
     else return;
@@ -435,7 +455,7 @@
   }
   function rafraichirSon() {
     const e = pile.at(-1), z = e?.nom === 'moment' && $('#chapitre', e.noeud);
-    if (z) peindre(z, vueChapitre(moment(e.p).chapitre)); else if (e) rafraichirEcoutes(e.noeud);
+    if (z) peindre(z, vueChapitre(moment(e.p).chapitre)); else if (e?.nom === 'recitateurs') dessiner(e); else if (e) rafraichirEcoutes(e.noeud);
   }
   /* Seulement les boutons d'écoute : redessiner tout l'écran ferait sauter la page dans une longue sourate. */
   function rafraichirEcoutes(noeud) {
@@ -462,10 +482,11 @@
     arreterSon(); lecteur.echec = quoi; rafraichirSon();
   }
   /* Une sourate entière est un seul fichier : en arrière-plan, l'iPhone gèle la page et ne lancerait pas le verset suivant. */
-  function reciter(refs) {
+  function reciter(refs, qui = recitateur()) {
     const r = M.lireRef(refs[0]), p3 = (n) => String(n).padStart(3, '0'), entiere = refs.length > 1, nom = coran.sourate(r.sourate).francais;
-    lancer(entiere ? `https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/${r.sourate}.mp3` : `https://verses.quran.foundation/Alafasy/mp3/${p3(r.sourate)}${p3(r.verset)}.mp3`, (entiere && positions[r.sourate]) || 0);
-    titrerSon(entiere ? nom : `${nom}, verset ${r.verset}`, 'Mishari Rashid al-Afasy');
+    lecteur.position = clePosition(refs);
+    lancer(entiere ? `${SOURATES_SON}${qui.sourates}/murattal/${String(r.sourate).padStart(qui.chiffres, '0')}.mp3` : `${qui.versets}${p3(r.sourate)}${p3(r.verset)}.mp3`, (entiere && positions[lecteur.position]) || 0);
+    titrerSon(entiere ? nom : `${nom}, verset ${r.verset}`, qui.nom);
   }
   /* Titre montré sur l'écran verrouillé. */
   const titrerSon = (title, artist) => { if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: 'Khouchou' }); };
@@ -588,11 +609,14 @@
       arreterSon(); lecteur.chapitre = p; lancer(`audio/${p}.mp3`, debut); titrerSon('Invocations de la prière', LECTEUR); rafraichirSon();
     },
     ecouter: (p) => {
-      const jouer = () => { arreterSon(); lecteur.refs = p; reciter(p.split(',')); rafraichirSon(); };
+      const x = p.startsWith('extrait:') && RECITATEURS.find((y) => p === `extrait:${y.cle}`);
+      const jouer = () => { arreterSon(); lecteur.refs = p; if (x) reciter(['v.1.2'], x); else reciter(p.split(',')); rafraichirSon(); };
       if (lecteur.refs === p) { arreterSon(); rafraichirSon(); } else if (E.accordEcoute) jouer();
       else alerte('Écouter la récitation ?', `${EXPLIQUER_ECOUTE} Tu peux changer d'avis dans Réglages.`, [['oui', 'Accepter et écouter', 'accent'], ['', 'Ne pas écouter']], (r) => { if (r === 'oui') { enregistrer(() => { E.accordEcoute = true; }); jouer(); } });
     },
-    ecouterDebut: (p) => { delete positions[M.lireRef(p.split(',')[0]).sourate]; ecrirePositions(); rafraichirSon(); ACTIONS.ecouter(p); },
+    ecouterDebut: (p) => { delete positions[clePosition(p.split(','))]; ecrirePositions(); rafraichirSon(); ACTIONS.ecouter(p); },
+    extrait: (p) => ACTIONS.ecouter(`extrait:${p}`),
+    recitateur: (p) => { enregistrer(() => { E.recitateur = p; }); dessiner(); },
     // Séance
     voirSens: () => { local().visible = true; dessiner(); },
     sansSon: () => { arreterSon(); local().sansSon = true; dessiner(); },
