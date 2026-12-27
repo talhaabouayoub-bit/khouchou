@@ -92,6 +92,12 @@ h1 { font-size: 2rem; line-height: 1.15; }
 .lien { color: var(--accent); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .94rem; text-align: left; }
 .pile { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .pile.large { gap: 16px; }
+/* Sourate en cours d'écoute : le bouton d'arrêt reste sous la barre du haut quand on fait défiler. */
+.pile.suit { display: contents; }
+.suit > .bouton { position: sticky; top: calc(68px + env(safe-area-inset-top)); z-index: 1; flex: none; box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
+.vert .suit > .bouton { top: calc(80px + env(safe-area-inset-top)); }
+.suit > .source { margin-top: -8px; width: 100%; }
+.vert .suit > .source { margin-top: -14px; }
 .centre { text-align: center; align-items: center; }
 hr { width: 100%; border: 0; border-top: 1px solid var(--trait); margin: 0; }
 

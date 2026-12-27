@@ -1,7 +1,7 @@
 /* Affichage de Khouchou. Les règles sont dans moteur.js, les textes dans textes.js (jamais modifiés). */
 (function () {
   'use strict';
-  const VERSION = '1.1.1';
+  const VERSION = '1.1.2';
   /* Récitation d'al-Afasy, en ligne. Activée le 2026-12-27 sur décision d'AbdAllah, sans réponse de Quran Foundation : false la coupe partout. */
   const RECITATION = true;
 
@@ -87,11 +87,14 @@
   const bascule = (titre, cle, explication) => `<div class="bloc"><label class="bascule"><span>${esc(titre)}</span><input type="checkbox" role="switch" data-c="bascule" data-p="${cle}" ${E[cle] ? 'checked' : ''}></label><p class="note-bas">${esc(explication)}</p></div>`;
   const basmala = (n) => { const b = coran.basmala(n); return b ? arabe(b, 28, true) : ''; };
 
+  const suivi = (refs) => lecteur.refs === refs.join(',') && refs.length > 1;
   function ecoute(refs, titre = 'Écouter', credit = true) {
-    if (!RECITATION) return '';
+    return RECITATION ? `<div class="pile ${suivi(refs) ? 'suit' : ''}" data-ecoute="${refs.join(',')}" data-titre="${esc(titre)}" ${credit ? 'data-credit' : ''}>${corpsEcoute(refs, titre, credit)}</div>` : '';
+  }
+  function corpsEcoute(refs, titre, credit) {
     const p = refs.join(','), actif = lecteur.refs === p, enLigne = navigator.onLine;
-    return `<div class="pile">${btn('ecouter', `${icone(actif ? 'stop' : 'son')} ${actif ? 'Arrêter l\'écoute' : esc(titre)}`, refs.length > 1 ? 'bouton or' : 'lien', { 'data-p': p, ...(enLigne || actif ? {} : { disabled: '' }) })}
-      ${!enLigne ? '<p class="source">Écoute disponible avec Internet</p>' : lecteur.echec === p ? '<p class="source">La récitation n\'a pas pu être chargée. Vérifie ta connexion, puis réessaie.</p>' : credit ? source(CREDIT) : ''}</div>`;
+    return `${btn('ecouter', `${icone(actif ? 'stop' : 'son')} ${actif ? 'Arrêter l\'écoute' : esc(titre)}`, refs.length > 1 ? 'bouton or' : 'lien', { 'data-p': p, ...(enLigne || actif ? {} : { disabled: '' }) })}
+      ${!enLigne ? '<p class="source">Écoute disponible avec Internet</p>' : lecteur.echec === p ? '<p class="source">La récitation n\'a pas pu être chargée. Vérifie ta connexion, puis réessaie.</p>' : credit ? source(CREDIT) : ''}`;
   }
 
   /* Une invocation du livre avec toutes les mentions demandées par IslamHouse. */
@@ -416,7 +419,15 @@
   }
   function rafraichirSon() {
     const e = pile.at(-1), z = e?.nom === 'moment' && $('#chapitre', e.noeud);
-    if (z) peindre(z, vueChapitre(moment(e.p).chapitre)); else if (RECITATION && e) dessiner(e);
+    if (z) peindre(z, vueChapitre(moment(e.p).chapitre)); else if (e) rafraichirEcoutes(e.noeud);
+  }
+  /* Seulement les boutons d'écoute : redessiner tout l'écran ferait sauter la page dans une longue sourate. */
+  function rafraichirEcoutes(noeud) {
+    for (const z of noeud.querySelectorAll('[data-ecoute]')) {
+      const refs = z.dataset.ecoute.split(',');
+      z.classList.toggle('suit', suivi(refs));
+      peindre(z, corpsEcoute(refs, z.dataset.titre, 'credit' in z.dataset));
+    }
   }
   function arreterSon() {
     if (lecteur.chapitre) lecteur.reprises[lecteur.chapitre] = audio.ended ? 0 : audio.currentTime;
@@ -640,7 +651,7 @@
   }, { passive: true });
 
   addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); invite = ev; if (!pile.length || local().nom === 'accueil') dessiner(); });
-  if (RECITATION) ['online', 'offline'].forEach((n) => addEventListener(n, () => dessiner()));
+  if (RECITATION) ['online', 'offline'].forEach((n) => addEventListener(n, () => { if (pile.at(-1)?.nom === 'lecture') rafraichirSon(); else dessiner(); }));
   // Un autre onglet du navigateur a écrit : on repart de ce qui est enregistré.
   addEventListener('storage', (ev) => { if (ev.key === CLE) { relire(); reglerTaille(); if (local()?.nom === 'seance' && !E.seance) retour(); else dessiner(); } });
   // Le lendemain, l'appli restée ouverte recompte ce qui est à revoir.
