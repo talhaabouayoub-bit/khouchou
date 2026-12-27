@@ -1,9 +1,9 @@
 /* Affichage de Khouchou. Les règles sont dans moteur.js, les textes dans textes.js (jamais modifiés). */
 (function () {
   'use strict';
-  const VERSION = '1.0.0';
-  /* Récitation d'al-Afasy, en ligne : à passer à true quand Quran Foundation aura répondu. */
-  const RECITATION = false;
+  const VERSION = '1.1.0';
+  /* Récitation d'al-Afasy, en ligne. Activée le 2026-12-27 sur décision d'AbdAllah, sans réponse de Quran Foundation : false la coupe partout. */
+  const RECITATION = true;
 
   const M = Moteur, T = TEXTES;
   const coran = M.creerCoran(T), citadelle = T.citadelle, compositeur = M.creerCompositeur(coran);
