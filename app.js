@@ -1,7 +1,7 @@
 /* Affichage de Khouchou. Les règles sont dans moteur.js, les textes dans textes.js (jamais modifiés). */
 (function () {
   'use strict';
-  const VERSION = '1.1.2';
+  const VERSION = '1.1.3';
   /* Récitation d'al-Afasy, en ligne. Activée le 2026-12-27 sur décision d'AbdAllah, sans réponse de Quran Foundation : false la coupe partout. */
   const RECITATION = true;
 
@@ -16,7 +16,7 @@
   const AUTEUR = 'Saïd ibn ‘Ali ibn Wahf Al-Qahtani', ISLAMHOUSE = 'Source : IslamHouse.com', LECTEUR = 'Yaaqub Leneen';
   const TRADUCTION = `Trad. Rachid Maach · QuranEnc.com · v${coran.edition.version}`;
   const CREDIT = 'Récitation : Mishari Rashid al-Afasy · Quran Foundation';
-  const EXPLIQUER_ECOUTE = 'Khouchou se connecte à Quran Foundation, qui reçoit ton adresse IP et le verset demandé. Cela peut révéler ta pratique religieuse.';
+  const EXPLIQUER_ECOUTE = 'Khouchou se connecte à Quran Foundation, qui reçoit ton adresse IP et le verset ou la sourate demandés. Cela peut révéler ta pratique religieuse.';
 
   // MARK: Ce qui est gardé sur l'appareil
 
@@ -406,7 +406,7 @@
   // MARK: Sons
 
   const audio = new Audio();
-  const lecteur = { chapitre: null, refs: null, echec: null, file: [], reprises: {} };
+  const lecteur = { chapitre: null, refs: null, echec: null, reprises: {} };
   audio.preload = 'none';
   const temps = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -431,7 +431,7 @@
   }
   function arreterSon() {
     if (lecteur.chapitre) lecteur.reprises[lecteur.chapitre] = audio.ended ? 0 : audio.currentTime;
-    lecteur.chapitre = lecteur.refs = lecteur.echec = null; lecteur.file = [];
+    lecteur.chapitre = lecteur.refs = lecteur.echec = null;
     audio.pause();
   }
   const lancer = (url, debut = 0) => {
@@ -444,10 +444,17 @@
     if (!quoi) return;
     arreterSon(); lecteur.echec = quoi; rafraichirSon();
   }
-  const versetSuivant = () => { const r = M.lireRef(lecteur.file.shift()), p3 = (n) => String(n).padStart(3, '0'); lancer(`https://verses.quran.foundation/Alafasy/mp3/${p3(r.sourate)}${p3(r.verset)}.mp3`); };
+  /* Une sourate entière est un seul fichier : en arrière-plan, l'iPhone gèle la page et ne lancerait pas le verset suivant. */
+  function reciter(refs) {
+    const r = M.lireRef(refs[0]), p3 = (n) => String(n).padStart(3, '0'), entiere = refs.length > 1, nom = coran.sourate(r.sourate).francais;
+    lancer(entiere ? `https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/${r.sourate}.mp3` : `https://verses.quran.foundation/Alafasy/mp3/${p3(r.sourate)}${p3(r.verset)}.mp3`);
+    titrerSon(entiere ? nom : `${nom}, verset ${r.verset}`, 'Mishari Rashid al-Afasy');
+  }
+  /* Titre montré sur l'écran verrouillé. */
+  const titrerSon = (title, artist) => { if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: 'Khouchou' }); };
   audio.addEventListener('error', echouer);
   audio.addEventListener('durationchange', () => { if (lecteur.chapitre) rafraichirSon(); });
-  audio.addEventListener('ended', () => { if (lecteur.file.length) versetSuivant(); else { arreterSon(); rafraichirSon(); } });
+  audio.addEventListener('ended', () => { arreterSon(); rafraichirSon(); });
   audio.addEventListener('pause', () => { if (lecteur.chapitre && !audio.ended) { arreterSon(); rafraichirSon(); } }); // casque débranché, appel
   audio.addEventListener('timeupdate', () => {
     const z = $('[data-i=position]');
@@ -556,10 +563,10 @@
     chapitre: (p) => {
       if (lecteur.chapitre === p) { arreterSon(); rafraichirSon(); return; }
       const debut = lecteur.reprises[p] || 0;
-      arreterSon(); lecteur.chapitre = p; lancer(`audio/${p}.mp3`, debut); rafraichirSon();
+      arreterSon(); lecteur.chapitre = p; lancer(`audio/${p}.mp3`, debut); titrerSon('Invocations de la prière', LECTEUR); rafraichirSon();
     },
     ecouter: (p) => {
-      const jouer = () => { arreterSon(); lecteur.refs = p; lecteur.file = p.split(','); versetSuivant(); rafraichirSon(); };
+      const jouer = () => { arreterSon(); lecteur.refs = p; reciter(p.split(',')); rafraichirSon(); };
       if (lecteur.refs === p) { arreterSon(); rafraichirSon(); } else if (E.accordEcoute) jouer();
       else alerte('Écouter la récitation ?', `${EXPLIQUER_ECOUTE} Tu peux changer d'avis dans Réglages.`, [['oui', 'Accepter et écouter', 'accent'], ['', 'Ne pas écouter']], (r) => { if (r === 'oui') { enregistrer(() => { E.accordEcoute = true; }); jouer(); } });
     },
