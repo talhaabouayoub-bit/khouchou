@@ -24,7 +24,11 @@ if "--avec-explication" in sys.argv:
     "/* Fichier fabriqué par outils/construire.py : ne pas modifier à la main. */\n(typeof window === 'undefined' ? module.exports : window).TEXTES = "
     + json.dumps(textes, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
 
-sons = sorted((APP / "Citadelle").glob("*.mp3"))
+sons = sorted((APP / "Voix").glob("jumah-*.mp3"))
+assert sons, "aucun son trouvé dans l'app"
+for vieux in (ICI / "audio").glob("*.mp3"):
+    vieux.unlink()
+shutil.copyfile(APP / "Voix/LICENCE.txt", ICI / "audio/LICENCE.txt")
 for s in sons:
     shutil.copyfile(s, ICI / "audio" / s.name)
 shutil.copyfile(APP / "AmiriQuran.ttf", ICI / "police/AmiriQuran.ttf")

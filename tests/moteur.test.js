@@ -10,8 +10,10 @@ test('les textes sont ceux de l\'app, au caractère près', { skip: !fs.existsSy
   assert.strictEqual(T.tanzil, lire('Coran/hafs-tanzil.txt'));
   for (const [k, f] of [['traduction', 'Coran/traduction.json'], ['sourates', 'Coran/sourates.json'], ['citadelle', 'Citadelle/citadelle.json'], ['formules', 'Formules/formules.json']])
     assert.deepStrictEqual(T[k], JSON.parse(lire(f)), k);
-  for (const f of fs.readdirSync(path.join(APP, 'Citadelle')).filter((x) => x.endsWith('.mp3')))
-    assert.ok(fs.readFileSync(path.join(APP, 'Citadelle', f)).equals(fs.readFileSync(path.join(__dirname, '../audio', f))), f);
+  const sons = (d) => fs.readdirSync(d).filter((x) => x.endsWith('.mp3')).sort();
+  assert.deepStrictEqual(sons(path.join(__dirname, '../audio')), sons(path.join(APP, 'Voix')));
+  for (const f of sons(path.join(APP, 'Voix')))
+    assert.ok(fs.readFileSync(path.join(APP, 'Voix', f)).equals(fs.readFileSync(path.join(__dirname, '../audio', f))), f);
   assert.ok(fs.readFileSync(path.join(APP, 'AmiriQuran.ttf')).equals(fs.readFileSync(path.join(__dirname, '../police/AmiriQuran.ttf'))));
 });
 
@@ -27,12 +29,16 @@ test('chaque verset a son arabe et sa traduction ; basmala + verset = la ligne d
   assert.strictEqual(coran.basmala(1), null); assert.strictEqual(coran.basmala(9), null);
 });
 
-test('moments : chaque invocation, hadith et chapitre existe', () => {
+test('chaque invocation a sa voix hors ligne, sauf les n° 31 et 32', () => {
+  const sans = T.citadelle.invocations.map((i) => i.n).filter((n) => !fs.existsSync(path.join(__dirname, '../audio', `jumah-${n}.mp3`)));
+  assert.deepStrictEqual(sans, [31, 32]);
+});
+
+test('moments : chaque invocation et hadith existe', () => {
   const ids = new Set(M.MOMENTS.map((m) => m.id));
   assert.ok(T.citadelle.invocations.every((i) => ids.has(i.moment)));
   for (const m of M.MOMENTS) {
     for (const [h] of m.hadiths) assert.ok(T.formules.hadiths.some((x) => x.id === h), String(h));
-    if (m.chapitre) assert.ok(fs.existsSync(path.join(__dirname, '../audio', `${m.chapitre.fichier}.mp3`)));
     if (m.hadiths.length && !m.hadithSeul) assert.ok(M.choisies(T.citadelle, m.id).length === 1, m.id);
   }
   const u = M.choisies(T.citadelle, 'm.ouverture')[0].n;

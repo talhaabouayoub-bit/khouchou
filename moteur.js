@@ -49,14 +49,14 @@
   /* Un moment : hadiths = [numéro, citation à mettre en valeur]. */
   const m = (id, nom, posture, position, plus) => ({ id, nom, posture, position, hadiths: [], ...plus });
   const MOMENTS = [
-    m('m.ouverture', 'Ouverture', 'debout', 'Debout', { hadiths: [[3104, 0]], chapitre: { numero: 16, fichier: 'fr-chapitre16-islamhouse-ouverturepriereinvoc' } }),
+    m('m.ouverture', 'Ouverture', 'debout', 'Debout', { hadiths: [[3104, 0]] }),
     m('m.fatiha', 'Al-Fatiha', 'debout', 'Debout'),
     m('m.sourate', 'Récitation du Coran', 'debout', 'Debout'),
-    m('m.inclinaison', 'Inclinaison', 'incline', 'Incliné', { hadiths: [[6015, 0], [3727, 0]], chapitre: { numero: 17, fichier: 'fr-chapitre17-islamhouse-inclinaisoninvoc' } }),
-    m('m.redressement', 'Redressement', 'debout', 'De nouveau debout', { hadiths: [[65101, 0], [3727, 1]], chapitre: { numero: 18, fichier: 'fr-chapitre18-islamhouse-apresinclinaisoninvoc' } }),
-    m('m.prosternation', 'Prosternation', 'prosterne', 'Prosterné', { hadiths: [[6015, 0], [3727, 2]], chapitre: { numero: 19, fichier: 'fr-chapitre19-islamhouse-prosternationinvoc' } }),
-    m('m.entre', 'Entre les deux prosternations', 'assis', 'Assis', { hadiths: [[65104, 0], [10930, 0]], chapitre: { numero: 20, fichier: 'fr-chapitre20-islamhouse-entre2prosternationinvoc' } }),
-    m('m.tachahhoud', 'Tachahhoud', 'assis', 'Assis pour le tachahhoud', { hadiths: [[3096, 0]], chapitre: { numero: 22, fichier: 'fr-chapitre22-islamhouse-tachahoudfinal' } }),
+    m('m.inclinaison', 'Inclinaison', 'incline', 'Incliné', { hadiths: [[6015, 0], [3727, 0]] }),
+    m('m.redressement', 'Redressement', 'debout', 'De nouveau debout', { hadiths: [[65101, 0], [3727, 1]] }),
+    m('m.prosternation', 'Prosternation', 'prosterne', 'Prosterné', { hadiths: [[6015, 0], [3727, 2]] }),
+    m('m.entre', 'Entre les deux prosternations', 'assis', 'Assis', { hadiths: [[65104, 0], [10930, 0]] }),
+    m('m.tachahhoud', 'Tachahhoud', 'assis', 'Assis pour le tachahhoud', { hadiths: [[3096, 0]] }),
     m('m.prophete', 'Prière sur le Prophète ﷺ', 'assis', 'Assis pour le tachahhoud', { hadiths: [[5377, 0]] }),
     m('m.avantSalam', 'Avant le salam', 'assis', 'Assis pour le tachahhoud', { hadiths: [[3103, 0]] }),
     m('m.salam', 'Salam', 'assis', 'Assis pour le tachahhoud', { hadiths: [[10945, null]], hadithSeul: true }),
