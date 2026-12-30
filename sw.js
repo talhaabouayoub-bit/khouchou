@@ -1,6 +1,6 @@
 /* Hors réseau. Les quatre lignes suivantes sont écrites par outils/construire.py : la version change
  * toute seule dès qu'un fichier change. */
-const VERSION = "khouchou-b736200263";
+const VERSION = "khouchou-af6e6b0e12";
 const VERSION_SONS = "khouchou-sons-597f20c1e2";
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "moteur.js", "textes.js", "lib/ts-fsrs.umd.js", "police/AmiriQuran.ttf", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png"];
 const SONS = ["audio/jumah-27.mp3", "audio/jumah-28.mp3", "audio/jumah-29.mp3", "audio/jumah-30.mp3", "audio/jumah-33.mp3", "audio/jumah-34.mp3", "audio/jumah-36.mp3", "audio/jumah-37.mp3", "audio/jumah-38.mp3", "audio/jumah-39.mp3", "audio/jumah-40.mp3", "audio/jumah-41.mp3", "audio/jumah-42.mp3", "audio/jumah-43.mp3", "audio/jumah-44.mp3", "audio/jumah-45.mp3", "audio/jumah-46.mp3", "audio/jumah-47.mp3", "audio/jumah-48.mp3", "audio/jumah-49.mp3", "audio/jumah-52.mp3", "audio/jumah-53.mp3", "audio/jumah-54.mp3", "audio/jumah-55.mp3", "audio/jumah-56.mp3", "audio/jumah-57.mp3", "audio/jumah-58.mp3", "audio/jumah-59.mp3", "audio/jumah-60.mp3", "audio/jumah-61.mp3", "audio/jumah-62.mp3", "audio/jumah-64.mp3", "audio/jumah-65.mp3", "audio/jumah-66.mp3", "audio/jumah-67.mp3", "audio/jumah-68.mp3", "audio/jumah-69.mp3", "audio/jumah-72.mp3", "audio/jumah-73.mp3"];

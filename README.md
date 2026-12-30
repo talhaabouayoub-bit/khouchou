@@ -13,6 +13,6 @@ Comprendre ce que l'on dit en priant. Même contenu, mêmes règles et même sty
 | `sw.js` | hors réseau |
 
 Récitation (9 récitateurs, lecture de Hafs, liste `RECITATEURS` dans `app.js`) : activée le 2026-12-27 ; pour la couper, `RECITATION = false` dans `app.js`, puis `construire.py`.
-Voix des invocations (`VOIX` dans `app.js`) : Muhammad Jumah (OpenDua, CC BY 4.0) dans `audio/` ; Hamad al-Duraihim écouté sur hisnmuslim.com, sans autorisation trouvée : `VOIX_DURAIHIM = false` la retire.
+Voix des invocations (`VOIX` dans `app.js`) : Muhammad Jumah (OpenDua, CC BY 4.0) dans `audio/` ; seconde voix, Hamad al-Duraihim (hisnmuslim.com) : coupé en ligne (`VOIX_DURAIHIM = false`) tant qu'il n'y a pas d'accord écrit ; les n° 31 et 32 n'ont donc pas de son.
 En attente d'un accord : `construire.py --avec-explication` (Centre Tafsir).
 Absents par nature : widgets, rappels avant la prière, sauvegarde iCloud automatique.
